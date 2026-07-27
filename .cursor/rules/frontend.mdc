@@ -1,0 +1,14 @@
+---
+description: EcoClean frontend visual language — modern, elegant, brand-aligned UI
+alwaysApply: true
+---
+
+# EcoEntregas Frontend
+
+- Colors from `public/logo.jpg`: navy `#162d59` / `#0c1a36`, lime `#76bc21`, white. Use `--eco-*` tokens.
+- Avoid purple gradients, cream+serif defaults, Inter/Roboto/Arial, flat single-color pages.
+- Brand/logo must read as a hero signal on branded entry screens.
+- Require purposeful animations/transitions (Framer Motion + CSS). Use `react-icons`.
+- One purpose per section; cards only for interaction containers.
+- Match the login page’s modern, sophisticated atmosphere on every new screen.
+- DB: Mongoose → `EcoClean` / `usuarios` (`nome` + `senha` simple match for login).

@@ -1,0 +1,56 @@
+interface Login {
+  nome: string;
+  senha: string;
+}
+
+interface Usuario {
+  nome: string;
+  senha: string;
+  usuarioID: string;
+}
+
+interface Coordenada {
+  latitude: number;
+  longitude: number;
+}
+
+interface Dispositivo {
+  usuarioID: string;
+  nomeUsuario: string;
+  ultimaConexao: Date;
+  ultimaCoordenada: Coordenada;
+}
+
+interface HistoricoCoordenada {
+  usuarioID: string;
+  nomeUsuario: string;
+  data: string;
+  timestamp: Date;
+  coordenada: Coordenada;
+}
+
+interface LocationPayload {
+  usuarioID: string;
+  nomeUsuario: string;
+  timestamp: string;
+  coordenada: Coordenada;
+}
+
+interface Entregas {
+  data: Date;
+  nome: string;
+  descricao: string;
+  status: "Pendente" | "Confirmado" | "Cancelado";
+  contato: string;
+  localizacao?: Coordenada;
+}
+
+export type {
+  Login,
+  Usuario,
+  Coordenada,
+  Dispositivo,
+  HistoricoCoordenada,
+  LocationPayload,
+  Entregas,
+};

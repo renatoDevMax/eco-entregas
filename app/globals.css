@@ -1,26 +1,229 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --eco-navy: #162d59;
+  --eco-navy-deep: #0c1a36;
+  --eco-navy-soft: #1e3d72;
+  --eco-lime: #76bc21;
+  --eco-lime-bright: #8fd42e;
+  --eco-lime-dim: #5a9418;
+  --eco-white: #ffffff;
+  --eco-mist: rgba(255, 255, 255, 0.72);
+  --eco-glass: rgba(255, 255, 255, 0.06);
+  --eco-border: rgba(255, 255, 255, 0.12);
+  --background: var(--eco-navy-deep);
+  --foreground: var(--eco-white);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-eco-navy: var(--eco-navy);
+  --color-eco-navy-deep: var(--eco-navy-deep);
+  --color-eco-navy-soft: var(--eco-navy-soft);
+  --color-eco-lime: var(--eco-lime);
+  --color-eco-lime-bright: var(--eco-lime-bright);
+  --color-eco-lime-dim: var(--eco-lime-dim);
+  --color-eco-white: var(--eco-white);
+  --color-eco-mist: var(--eco-mist);
+  --color-eco-glass: var(--eco-glass);
+  --color-eco-border: var(--eco-border);
+  --font-sans: var(--font-outfit);
+  --font-display: var(--font-syne);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  min-height: 100dvh;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--eco-lime) 40%, transparent);
+  color: var(--eco-white);
+}
+
+@keyframes float-spark {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-12px) scale(1.15);
+    opacity: 0.85;
+  }
+}
+
+@keyframes ambient-shift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(3%, -2%) scale(1.05);
+  }
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+.animate-float-spark {
+  animation: float-spark 4.5s ease-in-out infinite;
+}
+
+.animate-ambient {
+  animation: ambient-shift 14s ease-in-out infinite;
+}
+
+.animate-shake {
+  animation: shake 0.45s ease-in-out;
+}
+
+/* Marcador da base EcoClean — retangular para não cortar a logo */
+.eco-base-marker {
+  border-radius: 6px;
+  border: 2px solid #76bc21;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  background: #0c1a36;
+  object-fit: contain;
+}
+
+.eco-entrega-marker {
+  background: transparent !important;
+  border: none !important;
+}
+
+.eco-entrega-marker__pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.eco-motorista-marker {
+  background: transparent !important;
+  border: none !important;
+}
+
+.eco-motorista-marker__pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 18px rgba(236, 72, 153, 0.45);
+}
+
+.leaflet-container {
+  background: #0c1a36;
+  font: inherit;
+}
+
+/* Cupom térmico 80mm — oculto na tela, visível só na impressão */
+#cupom-impressao {
+  display: none;
+}
+
+#cupom-impressao .cupom-titulo {
+  margin: 0 0 4px;
+  font-weight: 700;
+  font-size: 13px;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+#cupom-impressao .cupom-linha {
+  border: none;
+  border-top: 1px dashed #000;
+  margin: 8px 0;
+}
+
+#cupom-impressao .cupom-label {
+  margin: 0 0 2px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+#cupom-impressao .cupom-nome {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+#cupom-impressao .cupom-valor {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+#cupom-impressao .cupom-rodape {
+  margin: 0;
+  font-size: 11px;
+  text-align: center;
+}
+
+@media print {
+  /* Esconde TUDO da página por padrão */
+  body * {
+    visibility: hidden !important;
+  }
+
+  /* Exibe APENAS a div do cupom e seus filhos */
+  #cupom-impressao,
+  #cupom-impressao * {
+    visibility: visible !important;
+  }
+
+  /* Posiciona o cupom no topo esquerdo da folha */
+  #cupom-impressao {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 72mm !important; /* Largura útil para papel de 80mm */
+    padding: 2mm !important;
+    font-family: monospace, sans-serif !important;
+    font-size: 12px !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+
+  /* Configuração da folha de impressão */
+  @page {
+    size: 80mm auto !important; /* Largura fixa de 80mm e altura dinâmica */
+    margin: 0mm !important; /* Remove cabeçalhos e rodapés da folha */
+  }
 }

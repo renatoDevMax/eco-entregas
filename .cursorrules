@@ -1,0 +1,24 @@
+# EcoEntregas — Frontend & Product Rules
+
+## Visual identity
+- Brand: EcoClean. Primary colors from `public/logo.jpg`: navy `#162d59` / `#0c1a36`, lime `#76bc21`, white.
+- Use CSS variables in `globals.css` (`--eco-*`). Never invent purple gradients, cream/serif “AI defaults”, or unrelated palettes.
+- Logo is a hero-level brand signal on branded screens — never reduce it to tiny nav text when it is the entry point.
+
+## UI principles
+- Modern, elegant, sophisticated. Prefer atmosphere (gradients, soft glow, depth) over flat single-color fills.
+- Motion is required: intentional entry, hover, and state transitions (Framer Motion + CSS). Aim for 2–3 purposeful motions per screen, not noise.
+- Use `react-icons` for icons; keep iconography consistent with the clean/sparkle brand feel.
+- Expressive fonts already set (Outfit + Syne). Do not fall back to Inter, Roboto, Arial, or system UI stacks.
+- One job per section. Avoid clutter: no pill clusters, stat strips, floating badges on heroes, or dashboard soup on marketing/auth surfaces.
+- Cards only when they contain real interaction. Prefer glass/border integration over heavy boxed chrome.
+- Mobile and desktop must both feel polished.
+
+## Stack conventions
+- Next.js App Router, TypeScript, Tailwind v4, Mongoose against database `EcoClean`.
+- Login authenticates against collection `usuarios` by matching `nome` and comparing `senha` (simple equality for now).
+- Keep components focused; server logic for DB in `lib/` + Route Handlers under `app/api/`.
+
+## Tone of implementation
+- Prefer refined micro-interactions (focus rings in lime, soft backdrop blur, staggered reveals).
+- Every new page should feel like the same product family as the login screen.
