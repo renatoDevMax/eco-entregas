@@ -18,13 +18,13 @@ const withPWA = withPWAInit({
         handler: "NetworkOnly",
       },
       {
-        // Tiles do mapa OpenStreetMap
-        urlPattern: /^https:\/\/.*\.tile\.openstreetmap\.org\/.*/i,
+        // Tiles Google mt*.google.com (satélite admin)
+        urlPattern: /^https:\/\/mt[0-3]\.google\.com\/vt\/.*/i,
         handler: "CacheFirst",
         options: {
-          cacheName: "osm-tiles",
+          cacheName: "google-mt-tiles",
           expiration: {
-            maxEntries: 200,
+            maxEntries: 250,
             maxAgeSeconds: 60 * 60 * 24 * 7,
           },
         },

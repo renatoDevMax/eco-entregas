@@ -14,6 +14,7 @@ import EntregaListItem, {
 } from "@/components/entregas/EntregaListItem";
 import IconButton from "@/components/entregas/IconButton";
 import { todayInputValue } from "@/lib/dates";
+import { printWithMode } from "@/lib/printMode";
 
 type EntregasApiResponse = {
   ok: boolean;
@@ -155,7 +156,7 @@ export default function EntregasPanel({
   function handlePrint(entrega: EntregaListItemData) {
     setEntregaParaImprimir(entrega);
     setImpressoEm(new Date());
-    setTimeout(() => window.print(), 100);
+    printWithMode("cupom", 100);
   }
 
   function closeModal() {

@@ -145,6 +145,7 @@ body {
 .leaflet-container {
   background: #0c1a36;
   font: inherit;
+  z-index: 0 !important;
 }
 
 /* Cupom térmico 80mm — oculto na tela, visível só na impressão */
@@ -195,36 +196,243 @@ body {
   text-align: center;
 }
 
+/* Relatório A4 — oculto na tela */
+#relatorio-impressao {
+  display: none;
+}
+
+#relatorio-impressao .rel-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #76bc21;
+  margin-bottom: 20px;
+}
+
+#relatorio-impressao .rel-brand-name {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0c1a36;
+}
+
+#relatorio-impressao .rel-brand-accent {
+  color: #76bc21;
+}
+
+#relatorio-impressao .rel-brand-sub {
+  margin: 4px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #5a6b85;
+}
+
+#relatorio-impressao .rel-meta {
+  text-align: right;
+  font-size: 12px;
+  color: #1a2a44;
+}
+
+#relatorio-impressao .rel-meta p {
+  margin: 0 0 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#relatorio-impressao .rel-meta strong {
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5a6b85;
+  font-weight: 600;
+}
+
+#relatorio-impressao .rel-resumo {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+#relatorio-impressao .rel-stat {
+  border: 1px solid #d7deea;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #f7f9fc;
+}
+
+#relatorio-impressao .rel-stat-label {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5a6b85;
+  margin-bottom: 4px;
+}
+
+#relatorio-impressao .rel-stat-value {
+  display: block;
+  font-size: 22px;
+  font-weight: 700;
+  color: #0c1a36;
+  line-height: 1;
+}
+
+#relatorio-impressao .rel-empty {
+  margin: 40px 0;
+  text-align: center;
+  color: #5a6b85;
+  font-size: 13px;
+}
+
+#relatorio-impressao .rel-day {
+  margin-bottom: 22px;
+  break-inside: avoid;
+}
+
+#relatorio-impressao .rel-day-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #d7deea;
+}
+
+#relatorio-impressao .rel-day-head h2 {
+  margin: 0;
+  font-size: 15px;
+  color: #0c1a36;
+}
+
+#relatorio-impressao .rel-day-head p {
+  margin: 0;
+  font-size: 10px;
+  color: #5a6b85;
+}
+
+#relatorio-impressao .rel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+#relatorio-impressao .rel-table th {
+  text-align: left;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #5a6b85;
+  padding: 8px 6px;
+  border-bottom: 1px solid #c8d2e3;
+  background: #f3f6fb;
+}
+
+#relatorio-impressao .rel-table td {
+  padding: 9px 6px;
+  border-bottom: 1px solid #e6ebf3;
+  vertical-align: top;
+  color: #1a2a44;
+}
+
+#relatorio-impressao .rel-table td strong {
+  display: block;
+  color: #0c1a36;
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+
+#relatorio-impressao .rel-desc {
+  display: block;
+  color: #5a6b85;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+#relatorio-impressao .rel-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+#relatorio-impressao .rel-status-pendente {
+  background: #e8f3ff;
+  color: #1d6fb8;
+}
+
+#relatorio-impressao .rel-status-confirmado {
+  background: #eaf7d8;
+  color: #4f8c12;
+}
+
+#relatorio-impressao .rel-status-cancelado {
+  background: #fde8e8;
+  color: #b42318;
+}
+
+#relatorio-impressao .rel-footer {
+  margin-top: 28px;
+  padding-top: 10px;
+  border-top: 1px solid #d7deea;
+  text-align: center;
+  font-size: 10px;
+  color: #5a6b85;
+  letter-spacing: 0.06em;
+}
+
 @media print {
   /* Esconde TUDO da página por padrão */
   body * {
     visibility: hidden !important;
   }
 
-  /* Exibe APENAS a div do cupom e seus filhos */
-  #cupom-impressao,
-  #cupom-impressao * {
+  /* Cupom térmico */
+  body[data-print-mode="cupom"] #cupom-impressao,
+  body[data-print-mode="cupom"] #cupom-impressao * {
     visibility: visible !important;
   }
 
-  /* Posiciona o cupom no topo esquerdo da folha */
-  #cupom-impressao {
+  body[data-print-mode="cupom"] #cupom-impressao {
     display: block !important;
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;
     box-sizing: border-box !important;
-    width: 72mm !important; /* Largura útil para papel de 80mm */
-    padding: 2mm 2mm 2mm 5mm !important; /* margem extra à esquerda evita corte da 1ª letra */
+    width: 72mm !important;
+    padding: 2mm 2mm 2mm 5mm !important;
     font-family: monospace, sans-serif !important;
     font-size: 12px !important;
     color: #000 !important;
     background: #fff !important;
   }
 
-  /* Configuração da folha de impressão */
-  @page {
-    size: 80mm auto !important; /* Largura fixa de 80mm e altura dinâmica */
-    margin: 0 0 0 2mm !important; /* pequeno afastamento à esquerda na bobina */
+  /* Relatório A4 */
+  body[data-print-mode="relatorio"] #relatorio-impressao,
+  body[data-print-mode="relatorio"] #relatorio-impressao * {
+    visibility: visible !important;
+  }
+
+  body[data-print-mode="relatorio"] #relatorio-impressao {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #0c1a36 !important;
+    font-family: "Segoe UI", system-ui, sans-serif !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 }

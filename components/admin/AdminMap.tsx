@@ -20,14 +20,18 @@ export default function AdminMap({ entregas = [] }: AdminMapProps) {
   return (
     <MapContainer
       center={MATINHOS_CENTER}
-      zoom={16}
+      zoom={17}
+      maxZoom={21}
       style={{ height: "100%", width: "100%" }}
       scrollWheelZoom
       zoomControl={false}
     >
+      {/* Satélite Google + labels (hybrid). lyrs=s = só satélite. */}
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution="Google"
+        url="https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}"
+        subdomains={["mt0", "mt1", "mt2", "mt3"]}
+        maxZoom={21}
       />
       <ZoomControl position="bottomright" />
       <EcoBaseMarker position={MATINHOS_CENTER} />

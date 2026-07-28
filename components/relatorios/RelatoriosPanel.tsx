@@ -2,13 +2,14 @@
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   FiArrowLeft,
   FiCheckCircle,
   FiClock,
   FiFileText,
   FiPackage,
+  FiPrinter,
   FiUser,
   FiXCircle,
 } from "react-icons/fi";
@@ -16,11 +17,13 @@ import { HiSparkles } from "react-icons/hi2";
 import useSWR from "swr";
 import DateRangePicker from "@/components/entregas/DateRangePicker";
 import type { EntregaListItemData } from "@/components/entregas/EntregaListItem";
+import RelatorioImpressao from "@/components/relatorios/RelatorioImpressao";
 import {
   dateToInputValue,
   formatBrDate,
   todayInputValue,
 } from "@/lib/dates";
+import { printWithMode } from "@/lib/printMode";
 
 type EntregasApiResponse = {
   ok: boolean;
@@ -39,6 +42,8 @@ type DayGroup = {
     notas: number;
   };
 };
+
+type EntregadorFiltro = "Marcos" | "Luiz";
 
 async function fetchEntregasPeriod(url: string): Promise<EntregaListItemData[]> {
   const response = await fetch(url);
@@ -72,9 +77,13 @@ function statusTone(status: EntregaListItemData["status"]) {
 }
 
 export default function RelatoriosPanel() {
+  const router = useRouter();
   const initialDay = todayInputValue();
   const [from, setFrom] = useState(initialDay);
   const [to, setTo] = useState(initialDay);
+  const [geradoEm, setGeradoEm] = useState(() => new Date());
+  const [filtroMarcos, setFiltroMarcos] = useState(false);
+  const [filtroLuiz, setFiltroLuiz] = useState(false);
   const rangeRef = useRef({ from: initialDay, to: initialDay });
 
   const swrKey = `/api/entregas?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
@@ -88,6 +97,40 @@ export default function RelatoriosPanel() {
     refreshInterval: 60000,
     revalidateOnFocus: true,
   });
+
+  const entregasFiltradas = useMemo(() => {
+    const ativos: EntregadorFiltro[] = [];
+    if (filtroMarcos) ativos.push("Marcos");
+    if (filtroLuiz) ativos.push("Luiz");
+
+    if (ativos.length === 0) return entregas;
+
+    return entregas.filter((entrega) =>
+      ativos.includes(
+        (entrega.entregadorDefinido?.trim() || "") as EntregadorFiltro,
+      ),
+    );
+  }, [entregas, filtroMarcos, filtroLuiz]);
+
+  function handleVoltar() {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
+
+    // Fallback se a página foi aberta direto (sem histórico)
+    const referrer = typeof document !== "undefined" ? document.referrer : "";
+    if (referrer.includes("/admin")) {
+      router.push("/admin");
+      return;
+    }
+    router.push("/entregas");
+  }
+
+  function handleImprimirRelatorio() {
+    setGeradoEm(new Date());
+    printWithMode("relatorio", 120);
+  }
 
   function handleRangeChange(next: { from: string; to: string }) {
     if (
@@ -105,7 +148,7 @@ export default function RelatoriosPanel() {
   const gruposPorDia = useMemo(() => {
     const map = new Map<string, EntregaListItemData[]>();
 
-    for (const entrega of entregas) {
+    for (const entrega of entregasFiltradas) {
       const day = dateToInputValue(entrega.data);
       const list = map.get(day) ?? [];
       list.push(entrega);
@@ -126,9 +169,12 @@ export default function RelatoriosPanel() {
       });
 
     return groups;
-  }, [entregas]);
+  }, [entregasFiltradas]);
 
-  const resumoGeral = useMemo(() => countByStatus(entregas), [entregas]);
+  const resumoGeral = useMemo(
+    () => countByStatus(entregasFiltradas),
+    [entregasFiltradas],
+  );
 
   const loading = isLoading && entregas.length === 0;
   const error =
@@ -163,16 +209,62 @@ export default function RelatoriosPanel() {
               </p>
             </div>
 
-            <Link
-              href="/entregas"
-              className="inline-flex items-center gap-2 rounded-xl border border-eco-border bg-eco-glass px-3.5 py-2.5 text-sm text-eco-mist transition-colors duration-300 hover:border-eco-lime/45 hover:text-eco-lime"
-            >
-              <FiArrowLeft />
-              Voltar às entregas
-            </Link>
+            <div className="flex flex-col items-stretch gap-2 sm:items-end">
+              <button
+                type="button"
+                onClick={handleVoltar}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-eco-border bg-eco-glass px-3.5 py-2.5 text-sm text-eco-mist transition-colors duration-300 hover:border-eco-lime/45 hover:text-eco-lime"
+              >
+                <FiArrowLeft />
+                Voltar
+              </button>
+              <button
+                type="button"
+                onClick={handleImprimirRelatorio}
+                disabled={loading}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-eco-lime/40 bg-eco-lime/15 px-3.5 py-2.5 text-sm font-medium text-eco-lime transition-colors duration-300 hover:border-eco-lime/60 hover:bg-eco-lime/25 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <FiPrinter />
+                Imprimir
+              </button>
+            </div>
           </div>
 
-          <DateRangePicker from={from} to={to} onChange={handleRangeChange} />
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <DateRangePicker from={from} to={to} onChange={handleRangeChange} />
+
+            <div className="flex items-center gap-2">
+              <span className="mr-1 text-[10px] tracking-[0.16em] text-eco-mist uppercase">
+                Entregador
+              </span>
+              <button
+                type="button"
+                aria-pressed={filtroMarcos}
+                onClick={() => setFiltroMarcos((current) => !current)}
+                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors duration-300 ${
+                  filtroMarcos
+                    ? "border-eco-lime/50 bg-eco-lime/20 text-eco-lime"
+                    : "border-eco-border bg-eco-glass text-eco-mist hover:border-eco-lime/40 hover:text-eco-lime"
+                }`}
+              >
+                <FiUser size={14} />
+                Marcos
+              </button>
+              <button
+                type="button"
+                aria-pressed={filtroLuiz}
+                onClick={() => setFiltroLuiz((current) => !current)}
+                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors duration-300 ${
+                  filtroLuiz
+                    ? "border-eco-lime/50 bg-eco-lime/20 text-eco-lime"
+                    : "border-eco-border bg-eco-glass text-eco-mist hover:border-eco-lime/40 hover:text-eco-lime"
+                }`}
+              >
+                <FiUser size={14} />
+                Luiz
+              </button>
+            </div>
+          </div>
         </motion.header>
 
         <motion.section
@@ -344,6 +436,14 @@ export default function RelatoriosPanel() {
           )}
         </motion.section>
       </div>
+
+      <RelatorioImpressao
+        from={from}
+        to={to}
+        geradoEm={geradoEm}
+        resumo={resumoGeral}
+        grupos={gruposPorDia}
+      />
     </div>
   );
 }

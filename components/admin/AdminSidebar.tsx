@@ -17,35 +17,38 @@ type AdminSidebarProps = {
 
 function useIsDesktop() {
   const [isDesktop, setIsDesktop] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 768px)");
     const sync = () => setIsDesktop(media.matches);
     sync();
+    setReady(true);
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, []);
 
-  return isDesktop;
+  return { isDesktop, ready };
 }
 
 export default function AdminSidebar({ onEntregasChange }: AdminSidebarProps) {
-  const isDesktop = useIsDesktop();
-  const [expanded, setExpanded] = useState(false);
+  const { isDesktop, ready } = useIsDesktop();
+  const [expanded, setExpanded] = useState(true);
 
   useEffect(() => {
+    if (!ready) return;
     // Desktop: painel aberto. Mobile: mapa em tela cheia primeiro.
     setExpanded(isDesktop);
-  }, [isDesktop]);
+  }, [isDesktop, ready]);
 
   useEffect(() => {
-    if (isDesktop || !expanded) return;
+    if (!ready || isDesktop || !expanded) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [expanded, isDesktop]);
+  }, [expanded, isDesktop, ready]);
 
   const panel = (
     <EntregasPanel
@@ -55,13 +58,17 @@ export default function AdminSidebar({ onEntregasChange }: AdminSidebarProps) {
     />
   );
 
+  if (!ready) {
+    return null;
+  }
+
   if (isDesktop) {
     return (
       <motion.aside
         initial={false}
         animate={{ width: expanded ? 420 : 64 }}
         transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute top-0 left-0 z-[1000] flex h-full flex-col border-r border-eco-border bg-eco-navy-deep/88 shadow-[8px_0_40px_rgba(0,0,0,0.35)] backdrop-blur-xl"
+        className="absolute top-0 left-0 z-[2500] flex h-full flex-col border-r border-eco-border bg-eco-navy-deep/92 shadow-[8px_0_40px_rgba(0,0,0,0.45)] backdrop-blur-xl"
       >
         <div
           className={`flex items-center border-b border-eco-border ${
@@ -138,7 +145,7 @@ export default function AdminSidebar({ onEntregasChange }: AdminSidebarProps) {
         initial={false}
         animate={{ y: expanded ? 0 : "100%" }}
         transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-        className={`absolute inset-0 z-[1200] flex h-dvh w-full flex-col bg-eco-navy-deep ${
+        className={`absolute inset-0 z-[2500] flex h-dvh w-full flex-col bg-eco-navy-deep ${
           expanded ? "pointer-events-auto" : "pointer-events-none"
         }`}
         aria-hidden={!expanded}
@@ -187,7 +194,7 @@ export default function AdminSidebar({ onEntregasChange }: AdminSidebarProps) {
             exit={{ opacity: 0, y: 8 }}
             onClick={() => setExpanded(true)}
             aria-label="Abrir painel de entregas"
-            className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 z-[1000] inline-flex items-center gap-2 rounded-2xl border border-eco-lime/40 bg-eco-navy-deep/92 px-4 py-3 text-sm font-semibold text-eco-white shadow-[0_12px_32px_rgba(0,0,0,0.4)] backdrop-blur-md"
+            className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 z-[2500] inline-flex items-center gap-2 rounded-2xl border border-eco-lime/40 bg-eco-navy-deep/92 px-4 py-3 text-sm font-semibold text-eco-white shadow-[0_12px_32px_rgba(0,0,0,0.4)] backdrop-blur-md"
           >
             <FiList className="text-eco-lime" size={18} />
             Entregas
