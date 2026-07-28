@@ -213,8 +213,9 @@ body {
     position: absolute !important;
     left: 0 !important;
     top: 0 !important;
+    box-sizing: border-box !important;
     width: 72mm !important; /* Largura útil para papel de 80mm */
-    padding: 2mm !important;
+    padding: 2mm 2mm 2mm 5mm !important; /* margem extra à esquerda evita corte da 1ª letra */
     font-family: monospace, sans-serif !important;
     font-size: 12px !important;
     color: #000 !important;
@@ -224,6 +225,6 @@ body {
   /* Configuração da folha de impressão */
   @page {
     size: 80mm auto !important; /* Largura fixa de 80mm e altura dinâmica */
-    margin: 0mm !important; /* Remove cabeçalhos e rodapés da folha */
+    margin: 0 0 0 2mm !important; /* pequeno afastamento à esquerda na bobina */
   }
 }

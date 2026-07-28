@@ -13,8 +13,8 @@ export default function AdminShell() {
   }, []);
 
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-eco-navy-deep">
-      <div className="absolute inset-0">
+    <main className="relative h-dvh w-full overflow-hidden bg-eco-navy-deep touch-manipulation">
+      <div className="absolute inset-0 [&_.leaflet-control-zoom]:mb-[max(5.5rem,env(safe-area-inset-bottom))] md:[&_.leaflet-control-zoom]:mb-4">
         <AdminMapLoader entregas={mapEntregas} />
       </div>
       <AdminSidebar onEntregasChange={handleEntregasChange} />

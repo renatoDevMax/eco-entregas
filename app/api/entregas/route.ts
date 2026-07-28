@@ -7,6 +7,23 @@ import { EntregaModel } from "@/models/Entrega";
 export const runtime = "nodejs";
 
 const STATUS_VALUES = ["Pendente", "Confirmado", "Cancelado"] as const;
+const ENTREGADORES = ["Marcos", "Luiz"] as const;
+const NUMERO_NOTAS_VALUES = [1, 2, 3, 4, 5] as const;
+
+function parseEntregadorDefinido(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  return (ENTREGADORES as readonly string[]).includes(trimmed)
+    ? trimmed
+    : undefined;
+}
+
+function parseNumeroNotas(value: unknown): number | undefined {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isInteger(n)) return undefined;
+  return (NUMERO_NOTAS_VALUES as readonly number[]).includes(n) ? n : undefined;
+}
 
 export async function GET(request: Request) {
   try {
@@ -50,7 +67,9 @@ export async function GET(request: Request) {
     }
 
     const entregas = await EntregaModel.find(query)
-      .select("data nome descricao status contato localizacao")
+      .select(
+        "data nome descricao status contato localizacao entregadorDefinido numeroNotas",
+      )
       .sort({ data: 1, nome: 1 })
       .lean();
 
@@ -82,6 +101,9 @@ export async function POST(request: Request) {
       : "Pendente";
     const contato =
       typeof body.contato === "string" ? body.contato.trim() : "";
+    const entregadorDefinido =
+      parseEntregadorDefinido(body.entregadorDefinido) ?? "Luiz";
+    const numeroNotas = parseNumeroNotas(body.numeroNotas) ?? 1;
 
     if (!dataStr || !nome) {
       return NextResponse.json(
@@ -105,6 +127,8 @@ export async function POST(request: Request) {
       descricao,
       status,
       contato,
+      entregadorDefinido,
+      numeroNotas,
     });
 
     return NextResponse.json({

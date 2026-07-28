@@ -43,6 +43,10 @@ interface Entregas {
   status: "Pendente" | "Confirmado" | "Cancelado";
   contato: string;
   localizacao?: Coordenada;
+  /** Opcional — entregas antigas podem não ter. */
+  entregadorDefinido?: string;
+  /** Opcional — entregas antigas podem não ter. */
+  numeroNotas?: number;
 }
 
 export type {

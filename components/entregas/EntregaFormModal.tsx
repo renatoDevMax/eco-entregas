@@ -22,6 +22,8 @@ type FormState = {
   descricao: string;
   status: Entregas["status"];
   contato: string;
+  entregadorDefinido: string;
+  numeroNotas: number;
 };
 
 const STATUS_OPTIONS: Entregas["status"][] = [
@@ -29,6 +31,9 @@ const STATUS_OPTIONS: Entregas["status"][] = [
   "Confirmado",
   "Cancelado",
 ];
+
+const ENTREGADOR_OPTIONS = ["Luiz", "Marcos"] as const;
+const NUMERO_NOTAS_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 const fieldClass =
   "w-full rounded-xl border border-eco-border bg-eco-navy-deep/55 px-3.5 py-3 text-eco-white outline-none transition-all duration-300 placeholder:text-white/30 focus:border-eco-lime/60 focus:shadow-[0_0_0_3px_rgba(118,188,33,0.15)]";
@@ -40,16 +45,32 @@ function emptyForm(): FormState {
     descricao: "",
     status: "Pendente",
     contato: "",
+    entregadorDefinido: "Luiz",
+    numeroNotas: 1,
   };
 }
 
 function formFromEntrega(entrega: EntregaListItemData): FormState {
+  const entregador =
+    typeof entrega.entregadorDefinido === "string" &&
+    (ENTREGADOR_OPTIONS as readonly string[]).includes(entrega.entregadorDefinido)
+      ? entrega.entregadorDefinido
+      : "Luiz";
+
+  const notas =
+    typeof entrega.numeroNotas === "number" &&
+    (NUMERO_NOTAS_OPTIONS as readonly number[]).includes(entrega.numeroNotas)
+      ? entrega.numeroNotas
+      : 1;
+
   return {
     data: dateToInputValue(entrega.data),
     nome: entrega.nome ?? "",
     descricao: entrega.descricao ?? "",
     status: entrega.status ?? "Pendente",
     contato: formatPhoneMask(entrega.contato ?? ""),
+    entregadorDefinido: entregador,
+    numeroNotas: notas,
   };
 }
 
@@ -133,6 +154,8 @@ export default function EntregaFormModal({
       descricao: form.descricao.trim(),
       status: form.status,
       contato: form.contato.trim(),
+      entregadorDefinido: form.entregadorDefinido,
+      numeroNotas: form.numeroNotas,
     };
 
     try {
@@ -387,6 +410,60 @@ export default function EntregaFormModal({
                         className={fieldClass}
                         placeholder="(xx) xxxxx - xxxx"
                       />
+                    </label>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block space-y-2">
+                      <span className="text-xs tracking-wide text-eco-mist uppercase">
+                        Entregador
+                      </span>
+                      <select
+                        value={form.entregadorDefinido}
+                        onChange={(e) =>
+                          setForm((current) => ({
+                            ...current,
+                            entregadorDefinido: e.target.value,
+                          }))
+                        }
+                        className={`${fieldClass} appearance-none`}
+                      >
+                        {ENTREGADOR_OPTIONS.map((entregador) => (
+                          <option
+                            key={entregador}
+                            value={entregador}
+                            className="bg-eco-navy"
+                          >
+                            {entregador}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="block space-y-2">
+                      <span className="text-xs tracking-wide text-eco-mist uppercase">
+                        Número de Notas
+                      </span>
+                      <select
+                        value={form.numeroNotas}
+                        onChange={(e) =>
+                          setForm((current) => ({
+                            ...current,
+                            numeroNotas: Number(e.target.value),
+                          }))
+                        }
+                        className={`${fieldClass} appearance-none`}
+                      >
+                        {NUMERO_NOTAS_OPTIONS.map((numero) => (
+                          <option
+                            key={numero}
+                            value={numero}
+                            className="bg-eco-navy"
+                          >
+                            {numero}
+                          </option>
+                        ))}
+                      </select>
                     </label>
                   </div>
 

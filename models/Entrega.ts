@@ -15,6 +15,8 @@ const EntregaSchema = new Schema(
       latitude: Number,
       longitude: Number,
     },
+    entregadorDefinido: { type: String, required: false },
+    numeroNotas: { type: Number, required: false },
   },
   {
     collection: "entregas",

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { useRouter } from "next/navigation";
 import { FiFileText, FiPlus } from "react-icons/fi";
 import { HiSparkles } from "react-icons/hi2";
 import useSWR from "swr";
@@ -48,6 +49,7 @@ export default function EntregasPanel({
   onEntregasChange,
   refreshIntervalMs = 0,
 }: EntregasPanelProps) {
+  const router = useRouter();
   const compact = variant === "sidebar";
   const initialDay = todayInputValue();
   const [from, setFrom] = useState(initialDay);
@@ -178,7 +180,7 @@ export default function EntregasPanel({
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         className={
           compact
-            ? "mb-4 flex shrink-0 flex-col gap-3 rounded-xl border border-eco-border bg-eco-navy-deep/40 p-3"
+            ? "mb-3 flex shrink-0 flex-col gap-3 rounded-xl border border-eco-border bg-eco-navy-deep/40 p-3"
             : "mb-6 flex flex-col gap-5 rounded-2xl border border-eco-border bg-eco-glass/80 p-4 backdrop-blur-xl sm:mb-8 sm:p-5"
         }
       >
@@ -206,7 +208,10 @@ export default function EntregasPanel({
             <IconButton label="Adicionar Entrega" onClick={openCreateModal}>
               <FiPlus />
             </IconButton>
-            <IconButton label="Relatório Entregas" onClick={() => undefined}>
+            <IconButton
+              label="Relatório Entregas"
+              onClick={() => router.push("/relatorios")}
+            >
               <FiFileText />
             </IconButton>
           </div>
@@ -261,7 +266,7 @@ export default function EntregasPanel({
         <div
           className={
             compact
-              ? "min-h-0 flex-1 overflow-y-auto pr-1"
+              ? "min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [-webkit-overflow-scrolling:touch]"
               : "min-h-[280px] flex-1"
           }
         >
