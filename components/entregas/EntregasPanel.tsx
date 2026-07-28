@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { FiFileText, FiPlus } from "react-icons/fi";
@@ -103,9 +103,14 @@ export default function EntregasPanel({
     setTo(next.to);
   }
 
-  function refreshCurrentPeriod() {
+  const closeModal = useCallback(() => {
+    setModalOpen(false);
+    setEditingEntrega(null);
+  }, []);
+
+  const handleSaved = useCallback(() => {
     void mutate();
-  }
+  }, [mutate]);
 
   async function handleConfirm(id: string) {
     setConfirmingId(id);
@@ -157,11 +162,6 @@ export default function EntregasPanel({
     setEntregaParaImprimir(entrega);
     setImpressoEm(new Date());
     printWithMode("cupom", 100);
-  }
-
-  function closeModal() {
-    setModalOpen(false);
-    setEditingEntrega(null);
   }
 
   const loading = isLoading && entregas.length === 0;
@@ -319,7 +319,7 @@ export default function EntregasPanel({
         open={modalOpen}
         entrega={editingEntrega}
         onClose={closeModal}
-        onSaved={refreshCurrentPeriod}
+        onSaved={handleSaved}
       />
 
       {entregaParaImprimir && impressoEm ? (

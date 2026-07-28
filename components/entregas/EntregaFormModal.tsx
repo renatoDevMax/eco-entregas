@@ -91,14 +91,31 @@ export default function EntregaFormModal({
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState<FormState>(emptyForm);
+  const onCloseRef = useRef(onClose);
+  const prevOpenRef = useRef(false);
+  const prevEntregaIdRef = useRef<string | null>(null);
 
   confirmRemoveOpenRef.current = confirmRemoveOpen;
+  onCloseRef.current = onClose;
 
+  const entregaId = entrega?._id ?? null;
+
+  // Só reinicia o formulário ao ABRIR o modal ou trocar a entrega editada.
+  // Não depende de onClose — o polling do SWR recria essa função e apagava o form.
   useEffect(() => {
     if (!open) {
+      prevOpenRef.current = false;
+      prevEntregaIdRef.current = null;
       setConfirmRemoveOpen(false);
       return;
     }
+
+    const justOpened = !prevOpenRef.current;
+    const entregaChanged = prevEntregaIdRef.current !== entregaId;
+    prevOpenRef.current = true;
+    prevEntregaIdRef.current = entregaId;
+
+    if (!justOpened && !entregaChanged) return;
 
     busyRef.current = false;
     setForm(entrega ? formFromEntrega(entrega) : emptyForm());
@@ -108,22 +125,27 @@ export default function EntregaFormModal({
     setConfirmRemoveOpen(false);
 
     const timer = window.setTimeout(() => nomeRef.current?.focus(), 180);
+    return () => window.clearTimeout(timer);
+    // entrega é lido só ao abrir / trocar id — evita reset no polling do SWR
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intencional
+  }, [open, entregaId]);
+
+  useEffect(() => {
+    if (!open) return;
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         event.key === "Escape" &&
         !busyRef.current &&
         !confirmRemoveOpenRef.current
       ) {
-        onClose();
+        onCloseRef.current();
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, entrega, onClose]);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   function openRemoveConfirm() {
     setError("");
