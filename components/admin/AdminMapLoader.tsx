@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import type { EntregaListItemData } from "@/components/entregas/EntregaListItem";
+import type { RotaPonto } from "@/components/rota-diaria/RotaDiariaPolyline";
 
 const AdminMap = dynamic(() => import("@/components/admin/AdminMap"), {
   ssr: false,
@@ -14,8 +15,27 @@ const AdminMap = dynamic(() => import("@/components/admin/AdminMap"), {
 
 type AdminMapLoaderProps = {
   entregas: EntregaListItemData[];
+  rotaPontos?: RotaPonto[];
+  rotaFoco?: {
+    latitude: number;
+    longitude: number;
+    token: number;
+  } | null;
+  hideMotorista?: boolean;
 };
 
-export default function AdminMapLoader({ entregas }: AdminMapLoaderProps) {
-  return <AdminMap entregas={entregas} />;
+export default function AdminMapLoader({
+  entregas,
+  rotaPontos,
+  rotaFoco,
+  hideMotorista,
+}: AdminMapLoaderProps) {
+  return (
+    <AdminMap
+      entregas={entregas}
+      rotaPontos={rotaPontos}
+      rotaFoco={rotaFoco}
+      hideMotorista={hideMotorista}
+    />
+  );
 }

@@ -4,6 +4,7 @@ const CoordenadaSchema = new Schema(
   {
     latitude: { type: Number, required: true },
     longitude: { type: Number, required: true },
+    accuracy: { type: Number, required: false },
   },
   { _id: false },
 );

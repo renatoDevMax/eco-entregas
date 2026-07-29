@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
-import { dateToInputValue } from "@/lib/dates";
+import {
+  dateToBrazilInputValue,
+  isHorarioComercialBrasil,
+} from "@/lib/horarioComercial";
+import { isLocationAccurate } from "@/lib/locationAccuracy";
 import { DispositivoModel } from "@/models/Dispositivo";
 import { HistoricoCoordenadaModel } from "@/models/HistoricoCoordenada";
 
@@ -20,6 +24,7 @@ export async function POST(request: Request) {
       typeof body.nomeUsuario === "string" ? body.nomeUsuario.trim() : "";
     const latitude = body?.coordenada?.latitude;
     const longitude = body?.coordenada?.longitude;
+    const accuracy = body?.accuracy;
 
     if (!usuarioID || !isValidCoordinate(latitude) || !isValidCoordinate(longitude)) {
       return NextResponse.json(
@@ -43,35 +48,53 @@ export async function POST(request: Request) {
       );
     }
 
-    const coordenada = { latitude, longitude };
-    const data = dateToInputValue(timestamp);
+    if (!isLocationAccurate(accuracy)) {
+      return NextResponse.json({
+        success: true,
+        armazenado: false,
+        historico: false,
+        motivo:
+          "Coordenada ignorada: precisão ausente ou margem de erro de 100 m ou mais.",
+      });
+    }
+
+    const coordenada = { latitude, longitude, accuracy };
     const nome = nomeUsuario || usuarioID;
 
     await connectDB();
 
-    await Promise.all([
-      DispositivoModel.findOneAndUpdate(
-        { usuarioID },
-        {
-          $set: {
-            usuarioID,
-            nomeUsuario: nome,
-            ultimaConexao: timestamp,
-            ultimaCoordenada: coordenada,
-          },
+    // Posição ao vivo continua atualizando (painel /admin).
+    await DispositivoModel.findOneAndUpdate(
+      { usuarioID },
+      {
+        $set: {
+          usuarioID,
+          nomeUsuario: nome,
+          ultimaConexao: timestamp,
+          ultimaCoordenada: coordenada,
         },
-        { upsert: true, new: true, setDefaultsOnInsert: true },
-      ),
-      HistoricoCoordenadaModel.create({
-        usuarioID,
-        nomeUsuario: nome,
-        data,
-        timestamp,
-        coordenada,
-      }),
-    ]);
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true },
+    );
 
-    return NextResponse.json({ success: true });
+    // Histórico só no expediente (08:00–18:00 America/Sao_Paulo).
+    if (!isHorarioComercialBrasil(timestamp)) {
+      return NextResponse.json({
+        success: true,
+        historico: false,
+        motivo: "Fora do horário comercial (08:00–18:00 America/Sao_Paulo).",
+      });
+    }
+
+    await HistoricoCoordenadaModel.create({
+      usuarioID,
+      nomeUsuario: nome,
+      data: dateToBrazilInputValue(timestamp),
+      timestamp,
+      coordenada,
+    });
+
+    return NextResponse.json({ success: true, historico: true });
   } catch (error) {
     console.error("Erro ao registrar localização:", error);
     return NextResponse.json(

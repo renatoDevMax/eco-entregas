@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
-import { dateToInputValue } from "@/lib/dates";
+import {
+  dateToBrazilInputValue,
+  isHorarioComercialBrasil,
+} from "@/lib/horarioComercial";
+import { isLocationAccurate } from "@/lib/locationAccuracy";
 import { DispositivoModel } from "@/models/Dispositivo";
 import { HistoricoCoordenadaModel } from "@/models/HistoricoCoordenada";
 
@@ -11,7 +15,7 @@ const MAX_PONTOS = 500;
 
 type PontoNormalizado = {
   timestamp: Date;
-  coordenada: { latitude: number; longitude: number };
+  coordenada: { latitude: number; longitude: number; accuracy: number };
 };
 
 function isValidCoordinate(value: unknown): value is number {
@@ -23,13 +27,19 @@ function normalizarPonto(raw: unknown): PontoNormalizado | null {
 
   const ponto = raw as {
     timestamp?: unknown;
+    accuracy?: unknown;
     coordenada?: { latitude?: unknown; longitude?: unknown };
   };
 
   const latitude = ponto.coordenada?.latitude;
   const longitude = ponto.coordenada?.longitude;
+  const accuracy = ponto.accuracy;
 
-  if (!isValidCoordinate(latitude) || !isValidCoordinate(longitude)) {
+  if (
+    !isValidCoordinate(latitude) ||
+    !isValidCoordinate(longitude) ||
+    !isLocationAccurate(accuracy)
+  ) {
     return null;
   }
 
@@ -40,13 +50,12 @@ function normalizarPonto(raw: unknown): PontoNormalizado | null {
 
   if (Number.isNaN(timestamp.getTime())) return null;
 
-  return { timestamp, coordenada: { latitude, longitude } };
+  return { timestamp, coordenada: { latitude, longitude, accuracy } };
 }
 
 /**
  * Recebe o lote de coordenadas acumuladas no app enquanto ele esteve offline.
- * Grava tudo no histórico e atualiza `dispositivos` apenas se o ponto mais
- * recente do lote for posterior à última conexão registrada.
+ * Só grava no histórico pontos entre 08:00 e 18:00 (America/Sao_Paulo).
  */
 export async function POST(request: Request) {
   try {
@@ -87,25 +96,18 @@ export async function POST(request: Request) {
       .sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
 
     if (pontos.length === 0) {
-      // Nada válido: responde ok para o app poder limpar a fila local.
-      return NextResponse.json({ success: true, inseridos: 0, ignorados: rawPontos.length });
+      return NextResponse.json({
+        success: true,
+        inseridos: 0,
+        ignorados: rawPontos.length,
+      });
     }
 
     await connectDB();
 
-    await HistoricoCoordenadaModel.insertMany(
-      pontos.map((ponto) => ({
-        usuarioID,
-        nomeUsuario: nome,
-        data: dateToInputValue(ponto.timestamp),
-        timestamp: ponto.timestamp,
-        coordenada: ponto.coordenada,
-      })),
-      { ordered: false },
-    );
-
     const maisRecente = pontos[pontos.length - 1];
 
+    // Atualiza posição ao vivo com o ponto mais recente do lote (mesmo fora do expediente).
     await DispositivoModel.findOneAndUpdate(
       {
         usuarioID,
@@ -124,14 +126,34 @@ export async function POST(request: Request) {
       },
       { upsert: true, new: true, setDefaultsOnInsert: true },
     ).catch((error) => {
-      // Corrida com o envio ao vivo pode gerar conflito de upsert no índice único.
       if ((error as { code?: number }).code !== 11000) throw error;
     });
 
+    const pontosComerciais = pontos.filter((ponto) =>
+      isHorarioComercialBrasil(ponto.timestamp),
+    );
+
+    if (pontosComerciais.length > 0) {
+      await HistoricoCoordenadaModel.insertMany(
+        pontosComerciais.map((ponto) => ({
+          usuarioID,
+          nomeUsuario: nome,
+          data: dateToBrazilInputValue(ponto.timestamp),
+          timestamp: ponto.timestamp,
+          coordenada: ponto.coordenada,
+        })),
+        { ordered: false },
+      );
+    }
+
     return NextResponse.json({
       success: true,
-      inseridos: pontos.length,
-      ignorados: rawPontos.length - pontos.length,
+      inseridos: pontosComerciais.length,
+      ignorados:
+        rawPontos.length -
+        pontos.length +
+        (pontos.length - pontosComerciais.length),
+      foraDoExpediente: pontos.length - pontosComerciais.length,
     });
   } catch (error) {
     console.error("Erro ao registrar lote de localizações:", error);

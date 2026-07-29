@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { FiFileText, FiPlus } from "react-icons/fi";
+import { FiFileText, FiMap, FiPlus } from "react-icons/fi";
 import { HiSparkles } from "react-icons/hi2";
 import useSWR from "swr";
 import CupomImpressao from "@/components/entregas/CupomImpressao";
@@ -208,6 +208,12 @@ export default function EntregasPanel({
           <div className="flex items-center gap-2">
             <IconButton label="Adicionar Entrega" onClick={openCreateModal}>
               <FiPlus />
+            </IconButton>
+            <IconButton
+              label="Rota diária"
+              onClick={() => router.push("/rota-diaria")}
+            >
+              <FiMap />
             </IconButton>
             <IconButton
               label="Relatório Entregas"

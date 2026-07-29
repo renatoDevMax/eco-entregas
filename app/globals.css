@@ -142,6 +142,22 @@ body {
   box-shadow: 0 6px 18px rgba(236, 72, 153, 0.45);
 }
 
+.eco-rota-marker {
+  background: transparent !important;
+  border: none !important;
+}
+
+.eco-rota-marker__pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
 .leaflet-container {
   background: #0c1a36;
   font: inherit;
