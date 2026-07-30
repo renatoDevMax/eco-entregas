@@ -47,6 +47,8 @@ interface Entregas {
   entregadorDefinido?: string;
   /** Opcional — entregas antigas podem não ter. */
   numeroNotas?: number;
+  /** URL opcional da foto de comprovação no Cloudinary. */
+  foto?: string;
 }
 
 export type {

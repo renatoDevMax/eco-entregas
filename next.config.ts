@@ -36,6 +36,14 @@ const withPWA = withPWAInit({
 const nextConfig: NextConfig = {
   // Impede o bundler de "engolir" o driver Mongo — assim o patch de DNS do Node funciona
   serverExternalPackages: ["mongoose", "mongodb"],
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+      },
+    ],
+  },
   // Silencia conflito webpack/turbopack no Next 16 (PWA usa plugin webpack)
   turbopack: {},
 };

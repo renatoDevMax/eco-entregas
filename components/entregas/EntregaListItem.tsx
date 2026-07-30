@@ -1,9 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import Image from "next/image";
+import { createPortal } from "react-dom";
 import { FaWhatsapp } from "react-icons/fa";
-import { FiChevronDown, FiEdit2, FiPhone, FiPrinter } from "react-icons/fi";
+import {
+  FiChevronDown,
+  FiEdit2,
+  FiMaximize2,
+  FiPhone,
+  FiPrinter,
+  FiX,
+} from "react-icons/fi";
 import { HiOutlineCheckCircle } from "react-icons/hi2";
 import IconButton from "@/components/entregas/IconButton";
 import { sanitizeWhatsApp } from "@/lib/dates";
@@ -22,6 +31,82 @@ type EntregaListItemProps = {
   onPrint: (entrega: EntregaListItemData) => void;
 };
 
+function FotoFullscreen({
+  open,
+  src,
+  nome,
+  onClose,
+}: {
+  open: boolean;
+  src: string;
+  nome: string;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    if (!open) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, onClose]);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Foto da entrega de ${nome}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 p-3 backdrop-blur-sm sm:p-8"
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar foto"
+            className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white transition-colors hover:border-eco-lime/60 hover:text-eco-lime"
+          >
+            <FiX size={24} />
+          </button>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.2 }}
+            onClick={(event) => event.stopPropagation()}
+            className="relative h-full w-full"
+          >
+            <Image
+              src={src}
+              alt={`Comprovante da entrega de ${nome}`}
+              fill
+              sizes="100vw"
+              className="object-contain"
+              priority
+            />
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>,
+    document.body,
+  );
+}
+
 export default function EntregaListItem({
   entrega,
   index,
@@ -31,9 +116,11 @@ export default function EntregaListItem({
   onPrint,
 }: EntregaListItemProps) {
   const [open, setOpen] = useState(false);
+  const [fotoAberta, setFotoAberta] = useState(false);
   const hasContato = Boolean(entrega.contato?.trim());
   const confirmed = entrega.status === "Confirmado";
   const descricao = entrega.descricao?.trim();
+  const foto = typeof entrega.foto === "string" ? entrega.foto.trim() : "";
 
   function openWhatsApp() {
     const phone = sanitizeWhatsApp(entrega.contato);
@@ -153,6 +240,31 @@ export default function EntregaListItem({
                 </p>
               </div>
 
+              {foto ? (
+                <div>
+                  <p className="mb-2 text-[10px] tracking-[0.18em] text-eco-mist uppercase">
+                    Foto da entrega
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setFotoAberta(true)}
+                    className="group/foto relative block h-28 w-40 overflow-hidden rounded-xl border border-eco-border bg-eco-navy-deep transition-colors hover:border-eco-lime/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-eco-lime"
+                    aria-label={`Ampliar foto da entrega de ${entrega.nome}`}
+                  >
+                    <Image
+                      src={foto}
+                      alt={`Foto da entrega de ${entrega.nome}`}
+                      fill
+                      sizes="160px"
+                      className="object-cover transition-transform duration-300 group-hover/foto:scale-105"
+                    />
+                    <span className="absolute right-2 bottom-2 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/65 text-white backdrop-blur-sm">
+                      <FiMaximize2 size={15} />
+                    </span>
+                  </button>
+                </div>
+              ) : null}
+
               <div className="flex justify-end gap-2 pt-1">
                 <IconButton label="Imprimir" onClick={() => onPrint(entrega)}>
                   <FiPrinter />
@@ -165,6 +277,15 @@ export default function EntregaListItem({
           </motion.div>
         ) : null}
       </AnimatePresence>
+
+      {foto ? (
+        <FotoFullscreen
+          open={fotoAberta}
+          src={foto}
+          nome={entrega.nome}
+          onClose={() => setFotoAberta(false)}
+        />
+      ) : null}
     </motion.li>
   );
 }

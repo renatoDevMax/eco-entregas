@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { del } from "@vercel/blob";
 import { connectDB } from "@/lib/mongodb";
 import { dayBounds } from "@/lib/dates";
+import { removerFotoCloudinary } from "@/lib/fotoStorage";
 import { isValidPhone } from "@/lib/phone";
 import { EntregaModel } from "@/models/Entrega";
 
@@ -116,7 +116,7 @@ export async function DELETE(_request: Request, { params }: Params) {
 
     const entrega = await EntregaModel.findByIdAndDelete(id).lean<{
       _id: unknown;
-      foto?: { pathname?: string };
+      foto?: string;
     }>();
 
     if (!entrega) {
@@ -126,13 +126,9 @@ export async function DELETE(_request: Request, { params }: Params) {
       );
     }
 
-    // Sem isso o arquivo ficaria órfão no Blob após a entrega sumir do banco.
-    if (entrega.foto?.pathname) {
-      try {
-        await del(entrega.foto.pathname);
-      } catch (error) {
-        console.error("Erro ao remover foto do Blob:", entrega.foto.pathname, error);
-      }
+    // Sem isso a imagem ficaria órfã no Cloudinary após a entrega sumir do banco.
+    if (entrega.foto) {
+      await removerFotoCloudinary(entrega.foto);
     }
 
     return NextResponse.json({

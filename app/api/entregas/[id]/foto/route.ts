@@ -1,33 +1,70 @@
 import { NextResponse } from "next/server";
-import { del, put } from "@vercel/blob";
 import { connectDB } from "@/lib/mongodb";
 import {
   detectarTipoReal,
   listaTiposPermitidos,
   MAX_FOTO_BYTES,
-  montarPathnameFoto,
 } from "@/lib/foto";
+import {
+  configurarCloudinary,
+  enviarFotoCloudinary,
+  removerFotoCloudinary,
+} from "@/lib/fotoStorage";
 import { EntregaModel } from "@/models/Entrega";
 
 export const runtime = "nodejs";
 
 type Params = { params: Promise<{ id: string }> };
 
-type FotoArmazenada = {
-  url: string;
-  pathname: string;
-  contentType: string;
-  tamanho: number;
-  enviadaEm: Date;
-};
+type EntregaFoto = { _id: unknown; foto?: string };
 
-/** Remove o arquivo órfão do Blob sem derrubar a resposta principal. */
-async function removerBlob(pathname: string) {
-  try {
-    await del(pathname);
-  } catch (error) {
-    console.error("Erro ao remover foto do Blob:", pathname, error);
+type CorpoLido =
+  | { ok: true; bytes: Uint8Array }
+  | { ok: false; status: number; message: string };
+
+/**
+ * Aceita a imagem de duas formas:
+ * - corpo binário puro (usado pelo app, com Content-Type de imagem);
+ * - multipart/form-data no campo "foto" (navegador e ferramentas como curl).
+ */
+async function lerImagem(request: Request): Promise<CorpoLido> {
+  const contentType = request.headers.get("content-type") ?? "";
+
+  if (contentType.includes("multipart/form-data")) {
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return {
+        ok: false,
+        status: 400,
+        message: "Não foi possível ler o multipart/form-data enviado.",
+      };
+    }
+
+    const arquivo = formData.get("foto");
+    if (!(arquivo instanceof File) || arquivo.size === 0) {
+      return {
+        ok: false,
+        status: 400,
+        message: "Campo 'foto' é obrigatório e não pode ser vazio.",
+      };
+    }
+
+    return { ok: true, bytes: new Uint8Array(await arquivo.arrayBuffer()) };
   }
+
+  const bytes = new Uint8Array(await request.arrayBuffer());
+
+  if (bytes.byteLength === 0) {
+    return {
+      ok: false,
+      status: 400,
+      message: "Corpo da requisição vazio: envie os bytes da imagem.",
+    };
+  }
+
+  return { ok: true, bytes };
 }
 
 export async function POST(request: Request, { params }: Params) {
@@ -40,36 +77,29 @@ export async function POST(request: Request, { params }: Params) {
       );
     }
 
-    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    if (!configurarCloudinary()) {
       return NextResponse.json(
         {
           ok: false,
           message:
-            "Armazenamento de imagens não configurado (BLOB_READ_WRITE_TOKEN ausente).",
+            "Cloudinary não configurado (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY e CLOUDINARY_API_SECRET).",
         },
         { status: 503 },
       );
     }
 
-    let formData: FormData;
-    try {
-      formData = await request.formData();
-    } catch {
+    const corpo = await lerImagem(request);
+
+    if (!corpo.ok) {
       return NextResponse.json(
-        { ok: false, message: "Envie a imagem como multipart/form-data." },
-        { status: 400 },
+        { ok: false, message: corpo.message },
+        { status: corpo.status },
       );
     }
 
-    const arquivo = formData.get("foto");
-    if (!(arquivo instanceof File) || arquivo.size === 0) {
-      return NextResponse.json(
-        { ok: false, message: "Campo 'foto' é obrigatório e não pode ser vazio." },
-        { status: 400 },
-      );
-    }
+    const buffer = corpo.bytes;
 
-    if (arquivo.size > MAX_FOTO_BYTES) {
+    if (buffer.byteLength > MAX_FOTO_BYTES) {
       return NextResponse.json(
         {
           ok: false,
@@ -81,7 +111,6 @@ export async function POST(request: Request, { params }: Params) {
       );
     }
 
-    const buffer = new Uint8Array(await arquivo.arrayBuffer());
     const contentType = detectarTipoReal(buffer);
 
     if (!contentType) {
@@ -96,10 +125,9 @@ export async function POST(request: Request, { params }: Params) {
 
     await connectDB();
 
-    const entrega = await EntregaModel.findById(id).select("foto").lean<{
-      _id: unknown;
-      foto?: FotoArmazenada;
-    }>();
+    const entrega = await EntregaModel.findById(id)
+      .select("foto")
+      .lean<EntregaFoto>();
 
     if (!entrega) {
       return NextResponse.json(
@@ -108,31 +136,23 @@ export async function POST(request: Request, { params }: Params) {
       );
     }
 
-    const anterior = entrega.foto?.pathname;
+    const anterior = entrega.foto;
 
-    const blob = await put(montarPathnameFoto(id, contentType), Buffer.from(buffer), {
-      access: "public",
+    const url = await enviarFotoCloudinary({
+      entregaId: id,
+      bytes: buffer,
       contentType,
-      addRandomSuffix: false,
     });
-
-    const foto: FotoArmazenada = {
-      url: blob.url,
-      pathname: blob.pathname,
-      contentType,
-      tamanho: arquivo.size,
-      enviadaEm: new Date(),
-    };
 
     const atualizada = await EntregaModel.findByIdAndUpdate(
       id,
-      { $set: { foto } },
+      { $set: { foto: url } },
       { new: true },
     ).lean();
 
     if (!atualizada) {
-      // A entrega sumiu entre a leitura e a gravação — não deixa lixo no Blob.
-      await removerBlob(blob.pathname);
+      // A entrega sumiu entre a leitura e a gravação — não deixa lixo no Cloudinary.
+      await removerFotoCloudinary(url);
       return NextResponse.json(
         { ok: false, message: "Entrega não encontrada." },
         { status: 404 },
@@ -140,8 +160,8 @@ export async function POST(request: Request, { params }: Params) {
     }
 
     // Troca de foto: só apaga a antiga depois que a nova foi persistida.
-    if (anterior && anterior !== blob.pathname) {
-      await removerBlob(anterior);
+    if (anterior && anterior !== url) {
+      await removerFotoCloudinary(anterior);
     }
 
     return NextResponse.json({
@@ -150,8 +170,20 @@ export async function POST(request: Request, { params }: Params) {
     });
   } catch (error) {
     console.error("Erro ao enviar foto da entrega:", error);
+
+    // Erros do Cloudinary (credenciais, cota) trazem mensagem útil — não esconder.
+    const detalhe =
+      error && typeof error === "object" && "message" in error
+        ? String((error as { message: unknown }).message)
+        : null;
+
     return NextResponse.json(
-      { ok: false, message: "Erro ao enviar foto da entrega." },
+      {
+        ok: false,
+        message: detalhe
+          ? `Erro ao enviar foto da entrega: ${detalhe}`
+          : "Erro ao enviar foto da entrega.",
+      },
       { status: 500 },
     );
   }
@@ -169,10 +201,9 @@ export async function DELETE(_request: Request, { params }: Params) {
 
     await connectDB();
 
-    const entrega = await EntregaModel.findById(id).select("foto").lean<{
-      _id: unknown;
-      foto?: FotoArmazenada;
-    }>();
+    const entrega = await EntregaModel.findById(id)
+      .select("foto")
+      .lean<EntregaFoto>();
 
     if (!entrega) {
       return NextResponse.json(
@@ -181,7 +212,7 @@ export async function DELETE(_request: Request, { params }: Params) {
       );
     }
 
-    if (!entrega.foto?.pathname) {
+    if (!entrega.foto) {
       return NextResponse.json({ ok: true, removida: false });
     }
 
@@ -191,7 +222,7 @@ export async function DELETE(_request: Request, { params }: Params) {
       { new: true },
     ).lean();
 
-    await removerBlob(entrega.foto.pathname);
+    await removerFotoCloudinary(entrega.foto);
 
     return NextResponse.json({
       ok: true,
