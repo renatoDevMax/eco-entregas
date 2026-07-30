@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { del } from "@vercel/blob";
 import { connectDB } from "@/lib/mongodb";
 import { dayBounds } from "@/lib/dates";
 import { isValidPhone } from "@/lib/phone";
@@ -113,13 +114,25 @@ export async function DELETE(_request: Request, { params }: Params) {
 
     await connectDB();
 
-    const entrega = await EntregaModel.findByIdAndDelete(id).lean();
+    const entrega = await EntregaModel.findByIdAndDelete(id).lean<{
+      _id: unknown;
+      foto?: { pathname?: string };
+    }>();
 
     if (!entrega) {
       return NextResponse.json(
         { ok: false, message: "Entrega não encontrada." },
         { status: 404 },
       );
+    }
+
+    // Sem isso o arquivo ficaria órfão no Blob após a entrega sumir do banco.
+    if (entrega.foto?.pathname) {
+      try {
+        await del(entrega.foto.pathname);
+      } catch (error) {
+        console.error("Erro ao remover foto do Blob:", entrega.foto.pathname, error);
+      }
     }
 
     return NextResponse.json({

@@ -68,7 +68,7 @@ export async function GET(request: Request) {
 
     const entregas = await EntregaModel.find(query)
       .select(
-        "data nome descricao status contato localizacao entregadorDefinido numeroNotas",
+        "data nome descricao status contato localizacao entregadorDefinido numeroNotas foto",
       )
       .sort({ data: 1, nome: 1 })
       .lean();
