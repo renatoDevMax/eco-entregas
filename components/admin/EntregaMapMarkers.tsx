@@ -17,6 +17,7 @@ const STATUS_COLORS = {
   Confirmado: "#76bc21",
   Pendente: "#3b82f6",
   Cancelado: "#ef4444",
+  Andamento: "#eab308",
 } as const;
 
 function resolvePosition(entrega: EntregaListItemData): [number, number] {
@@ -62,6 +63,7 @@ export default function EntregaMapMarkers({ entregas }: EntregaMapMarkersProps) 
       Pendente: createTruckIcon("Pendente"),
       Confirmado: createTruckIcon("Confirmado"),
       Cancelado: createTruckIcon("Cancelado"),
+      Andamento: createTruckIcon("Andamento"),
     }),
     [],
   );

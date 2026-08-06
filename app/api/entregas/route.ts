@@ -6,7 +6,7 @@ import { EntregaModel } from "@/models/Entrega";
 
 export const runtime = "nodejs";
 
-const STATUS_VALUES = ["Pendente", "Confirmado", "Cancelado"] as const;
+const STATUS_VALUES = ["Pendente", "Confirmado", "Cancelado", "Andamento"] as const;
 const ENTREGADORES = ["Marcos", "Luiz"] as const;
 const NUMERO_NOTAS_VALUES = [1, 2, 3, 4, 5] as const;
 

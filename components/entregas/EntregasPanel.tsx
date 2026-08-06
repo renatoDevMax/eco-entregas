@@ -56,6 +56,7 @@ export default function EntregasPanel({
   const [from, setFrom] = useState(initialDay);
   const [to, setTo] = useState(initialDay);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingEntrega, setEditingEntrega] =
     useState<EntregaListItemData | null>(null);
@@ -83,11 +84,14 @@ export default function EntregasPanel({
   }, [entregas, onEntregasChange]);
 
   const entregasOrdenadas = useMemo(() => {
-    return [...entregas].sort((a, b) => {
-      const aConfirmada = a.status === "Confirmado" ? 1 : 0;
-      const bConfirmada = b.status === "Confirmado" ? 1 : 0;
-      return aConfirmada - bConfirmada;
-    });
+    const peso = (status: EntregaListItemData["status"]) => {
+      if (status === "Andamento") return 0;
+      if (status === "Pendente") return 1;
+      if (status === "Cancelado") return 2;
+      return 3; // Confirmado por último
+    };
+
+    return [...entregas].sort((a, b) => peso(a.status) - peso(b.status));
   }, [entregas]);
 
   function handleRangeChange(next: { from: string; to: string }) {
@@ -111,6 +115,59 @@ export default function EntregasPanel({
   const handleSaved = useCallback(() => {
     void mutate();
   }, [mutate]);
+
+  async function patchEntrega(
+    id: string,
+    body: { status?: EntregaListItemData["status"]; entregadorDefinido?: string },
+  ) {
+    setUpdatingId(id);
+    setActionError("");
+
+    try {
+      const response = await fetch(`/api/entregas/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        setActionError(data.message || "Falha ao atualizar entrega.");
+        return;
+      }
+
+      await mutate(
+        (current) =>
+          (current ?? []).map((item) =>
+            item._id === id
+              ? {
+                  ...item,
+                  ...(body.status ? { status: body.status } : {}),
+                  ...(body.entregadorDefinido
+                    ? { entregadorDefinido: body.entregadorDefinido }
+                    : {}),
+                }
+              : item,
+          ),
+        { revalidate: true },
+      );
+    } catch {
+      setActionError("Erro de conexão ao atualizar entrega.");
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function handleMarcarAndamento(id: string) {
+    await patchEntrega(id, { status: "Andamento" });
+  }
+
+  async function handleChangeEntregador(
+    id: string,
+    entregador: "Marcos" | "Luiz",
+  ) {
+    await patchEntrega(id, { entregadorDefinido: entregador });
+  }
 
   async function handleConfirm(id: string) {
     setConfirmingId(id);
@@ -310,7 +367,10 @@ export default function EntregasPanel({
                     entrega={entrega}
                     index={index}
                     confirming={confirmingId === entrega._id}
+                    updating={updatingId === entrega._id}
                     onConfirm={handleConfirm}
+                    onMarcarAndamento={handleMarcarAndamento}
+                    onChangeEntregador={handleChangeEntregador}
                     onEdit={openEditModal}
                     onPrint={handlePrint}
                   />

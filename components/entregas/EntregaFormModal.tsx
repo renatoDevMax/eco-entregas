@@ -30,6 +30,7 @@ const STATUS_OPTIONS: Entregas["status"][] = [
   "Pendente",
   "Confirmado",
   "Cancelado",
+  "Andamento",
 ];
 
 const ENTREGADOR_OPTIONS = ["Luiz", "Marcos"] as const;

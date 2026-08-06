@@ -394,6 +394,11 @@ body {
   color: #b42318;
 }
 
+#relatorio-impressao .rel-status-andamento {
+  background: #fef3c7;
+  color: #a16207;
+}
+
 #relatorio-impressao .rel-footer {
   margin-top: 28px;
   padding-top: 10px;

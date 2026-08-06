@@ -73,6 +73,7 @@ function countByStatus(entregas: EntregaListItemData[]) {
 function statusTone(status: EntregaListItemData["status"]) {
   if (status === "Confirmado") return "text-eco-lime";
   if (status === "Cancelado") return "text-red-300";
+  if (status === "Andamento") return "text-amber-300";
   return "text-sky-300";
 }
 

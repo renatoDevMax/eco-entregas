@@ -7,7 +7,7 @@ const EntregaSchema = new Schema(
     descricao: { type: String, default: "" },
     status: {
       type: String,
-      enum: ["Pendente", "Confirmado", "Cancelado"],
+      enum: ["Pendente", "Confirmado", "Cancelado", "Andamento"],
       default: "Pendente",
     },
     contato: { type: String, default: "" },

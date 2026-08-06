@@ -40,7 +40,7 @@ interface Entregas {
   data: Date;
   nome: string;
   descricao: string;
-  status: "Pendente" | "Confirmado" | "Cancelado";
+  status: "Pendente" | "Confirmado" | "Cancelado" | "Andamento";
   contato: string;
   localizacao?: Coordenada;
   /** Opcional — entregas antigas podem não ter. */
