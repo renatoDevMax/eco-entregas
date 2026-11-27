@@ -33,7 +33,7 @@ const STATUS_OPTIONS: Entregas["status"][] = [
   "Andamento",
 ];
 
-const ENTREGADOR_OPTIONS = ["Luiz", "Marcos"] as const;
+const ENTREGADOR_OPTIONS = ["Emanuel", "Marcos"] as const;
 const NUMERO_NOTAS_OPTIONS = [1, 2, 3, 4, 5] as const;
 
 const fieldClass =
@@ -46,17 +46,20 @@ function emptyForm(): FormState {
     descricao: "",
     status: "Pendente",
     contato: "",
-    entregadorDefinido: "Luiz",
+    entregadorDefinido: "Emanuel",
     numeroNotas: 1,
   };
 }
 
 function formFromEntrega(entrega: EntregaListItemData): FormState {
+  const salvo =
+    typeof entrega.entregadorDefinido === "string"
+      ? entrega.entregadorDefinido.trim()
+      : "";
   const entregador =
-    typeof entrega.entregadorDefinido === "string" &&
-    (ENTREGADOR_OPTIONS as readonly string[]).includes(entrega.entregadorDefinido)
-      ? entrega.entregadorDefinido
-      : "Luiz";
+    (ENTREGADOR_OPTIONS as readonly string[]).includes(salvo) || salvo === "Luiz"
+      ? salvo
+      : "Emanuel";
 
   const notas =
     typeof entrega.numeroNotas === "number" &&
@@ -451,7 +454,10 @@ export default function EntregaFormModal({
                         }
                         className={`${fieldClass} appearance-none`}
                       >
-                        {ENTREGADOR_OPTIONS.map((entregador) => (
+                        {(form.entregadorDefinido === "Luiz"
+                          ? (["Luiz", ...ENTREGADOR_OPTIONS] as const)
+                          : ENTREGADOR_OPTIONS
+                        ).map((entregador) => (
                           <option
                             key={entregador}
                             value={entregador}

@@ -8,7 +8,7 @@ import { EntregaModel } from "@/models/Entrega";
 export const runtime = "nodejs";
 
 const STATUS_VALUES = ["Pendente", "Confirmado", "Cancelado", "Andamento"] as const;
-const ENTREGADORES = ["Marcos", "Luiz"] as const;
+const ENTREGADORES = ["Marcos", "Emanuel", "Luiz"] as const;
 const NUMERO_NOTAS_VALUES = [1, 2, 3, 4, 5] as const;
 
 function parseEntregadorDefinido(value: unknown): string | undefined {
@@ -74,7 +74,7 @@ export async function PATCH(request: Request, { params }: Params) {
       const entregador = parseEntregadorDefinido(body.entregadorDefinido);
       if (!entregador) {
         return NextResponse.json(
-          { ok: false, message: "Entregador inválido. Use Marcos ou Luiz." },
+          { ok: false, message: "Entregador inválido. Use Marcos ou Emanuel." },
           { status: 400 },
         );
       }
@@ -138,7 +138,7 @@ export async function PUT(request: Request, { params }: Params) {
     const contato =
       typeof body.contato === "string" ? body.contato.trim() : "";
     const entregadorDefinido =
-      parseEntregadorDefinido(body.entregadorDefinido) ?? "Luiz";
+      parseEntregadorDefinido(body.entregadorDefinido) ?? "Emanuel";
     const numeroNotas = parseNumeroNotas(body.numeroNotas) ?? 1;
 
     if (!dataStr || !nome) {

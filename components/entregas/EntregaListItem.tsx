@@ -23,7 +23,7 @@ export type EntregaListItemData = Entregas & {
   _id: string;
 };
 
-const ENTREGADOR_OPTIONS = ["Marcos", "Luiz"] as const;
+const ENTREGADOR_OPTIONS = ["Marcos", "Emanuel"] as const;
 
 type EntregaListItemProps = {
   entrega: EntregaListItemData;
@@ -32,7 +32,10 @@ type EntregaListItemProps = {
   updating?: boolean;
   onConfirm: (id: string) => void;
   onMarcarAndamento: (id: string) => void;
-  onChangeEntregador: (id: string, entregador: "Marcos" | "Luiz") => void;
+  onChangeEntregador: (
+    id: string,
+    entregador: "Marcos" | "Emanuel" | "Luiz",
+  ) => void;
   onEdit: (entrega: EntregaListItemData) => void;
   onPrint: (entrega: EntregaListItemData) => void;
 };
@@ -131,11 +134,19 @@ export default function EntregaListItem({
   const emAndamento = entrega.status === "Andamento";
   const descricao = entrega.descricao?.trim();
   const foto = typeof entrega.foto === "string" ? entrega.foto.trim() : "";
+  const entregadorSalvo =
+    typeof entrega.entregadorDefinido === "string"
+      ? entrega.entregadorDefinido.trim()
+      : "";
   const entregadorAtual =
-    typeof entrega.entregadorDefinido === "string" &&
-    (ENTREGADOR_OPTIONS as readonly string[]).includes(entrega.entregadorDefinido)
-      ? entrega.entregadorDefinido
-      : "Luiz";
+    (ENTREGADOR_OPTIONS as readonly string[]).includes(entregadorSalvo) ||
+    entregadorSalvo === "Luiz"
+      ? entregadorSalvo
+      : "Emanuel";
+  const opcoesEntregador =
+    entregadorAtual === "Luiz"
+      ? (["Luiz", ...ENTREGADOR_OPTIONS] as const)
+      : ENTREGADOR_OPTIONS;
 
   function openWhatsApp() {
     const phone = sanitizeWhatsApp(entrega.contato);
@@ -264,12 +275,12 @@ export default function EntregaListItem({
               onChange={(event) =>
                 onChangeEntregador(
                   entrega._id,
-                  event.target.value as "Marcos" | "Luiz",
+                  event.target.value as "Marcos" | "Emanuel" | "Luiz",
                 )
               }
               className="rounded-lg border border-eco-border bg-eco-navy-deep/80 px-2 py-1.5 text-[11px] text-eco-white outline-none transition-colors hover:border-eco-lime/45 focus:border-eco-lime/60 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {ENTREGADOR_OPTIONS.map((nome) => (
+              {opcoesEntregador.map((nome) => (
                 <option key={nome} value={nome}>
                   {nome}
                 </option>

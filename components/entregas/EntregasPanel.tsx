@@ -164,7 +164,7 @@ export default function EntregasPanel({
 
   async function handleChangeEntregador(
     id: string,
-    entregador: "Marcos" | "Luiz",
+    entregador: "Marcos" | "Emanuel" | "Luiz",
   ) {
     await patchEntrega(id, { entregadorDefinido: entregador });
   }

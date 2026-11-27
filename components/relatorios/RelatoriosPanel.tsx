@@ -43,7 +43,7 @@ type DayGroup = {
   };
 };
 
-type EntregadorFiltro = "Marcos" | "Luiz";
+type EntregadorFiltro = "Marcos" | "Emanuel" | "Luiz";
 
 async function fetchEntregasPeriod(url: string): Promise<EntregaListItemData[]> {
   const response = await fetch(url);
@@ -84,6 +84,7 @@ export default function RelatoriosPanel() {
   const [to, setTo] = useState(initialDay);
   const [geradoEm, setGeradoEm] = useState(() => new Date());
   const [filtroMarcos, setFiltroMarcos] = useState(false);
+  const [filtroEmanuel, setFiltroEmanuel] = useState(false);
   const [filtroLuiz, setFiltroLuiz] = useState(false);
   const rangeRef = useRef({ from: initialDay, to: initialDay });
 
@@ -102,6 +103,7 @@ export default function RelatoriosPanel() {
   const entregasFiltradas = useMemo(() => {
     const ativos: EntregadorFiltro[] = [];
     if (filtroMarcos) ativos.push("Marcos");
+    if (filtroEmanuel) ativos.push("Emanuel");
     if (filtroLuiz) ativos.push("Luiz");
 
     if (ativos.length === 0) return entregas;
@@ -111,7 +113,7 @@ export default function RelatoriosPanel() {
         (entrega.entregadorDefinido?.trim() || "") as EntregadorFiltro,
       ),
     );
-  }, [entregas, filtroMarcos, filtroLuiz]);
+  }, [entregas, filtroMarcos, filtroEmanuel, filtroLuiz]);
 
   function handleVoltar() {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -234,7 +236,7 @@ export default function RelatoriosPanel() {
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <DateRangePicker from={from} to={to} onChange={handleRangeChange} />
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="mr-1 text-[10px] tracking-[0.16em] text-eco-mist uppercase">
                 Entregador
               </span>
@@ -250,6 +252,19 @@ export default function RelatoriosPanel() {
               >
                 <FiUser size={14} />
                 Marcos
+              </button>
+              <button
+                type="button"
+                aria-pressed={filtroEmanuel}
+                onClick={() => setFiltroEmanuel((current) => !current)}
+                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition-colors duration-300 ${
+                  filtroEmanuel
+                    ? "border-eco-lime/50 bg-eco-lime/20 text-eco-lime"
+                    : "border-eco-border bg-eco-glass text-eco-mist hover:border-eco-lime/40 hover:text-eco-lime"
+                }`}
+              >
+                <FiUser size={14} />
+                Emanuel
               </button>
               <button
                 type="button"

@@ -7,7 +7,7 @@ import { EntregaModel } from "@/models/Entrega";
 export const runtime = "nodejs";
 
 const STATUS_VALUES = ["Pendente", "Confirmado", "Cancelado", "Andamento"] as const;
-const ENTREGADORES = ["Marcos", "Luiz"] as const;
+const ENTREGADORES = ["Marcos", "Emanuel", "Luiz"] as const;
 const NUMERO_NOTAS_VALUES = [1, 2, 3, 4, 5] as const;
 
 function parseEntregadorDefinido(value: unknown): string | undefined {
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
     const contato =
       typeof body.contato === "string" ? body.contato.trim() : "";
     const entregadorDefinido =
-      parseEntregadorDefinido(body.entregadorDefinido) ?? "Luiz";
+      parseEntregadorDefinido(body.entregadorDefinido) ?? "Emanuel";
     const numeroNotas = parseNumeroNotas(body.numeroNotas) ?? 1;
 
     if (!dataStr || !nome) {
